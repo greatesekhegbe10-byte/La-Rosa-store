@@ -1,0 +1,7 @@
+{
+  "name": "La Rose Store - Premium Perfumes & Natural Skincare",
+  "description": "A high-end, luxury boutique website for La Rose Store, featuring artisan fragrances and botanical skincare formulations by Joseph Isimakhomen Rhoda.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
