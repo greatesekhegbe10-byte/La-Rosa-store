@@ -1,5 +1,5 @@
 
-import { Category, Product } from './types';
+import { Category, Product, Order } from './types';
 
 // Helper to get items from localStorage or fallback
 export const getStoredData = (key: string, fallback: any) => {
@@ -117,7 +117,10 @@ export const getProducts = (): Product[] => {
   }));
 };
 
-// Re-export for components that need a static reference during initialization
+export const getOrders = (): Order[] => {
+  return getStoredData('lr_orders', []);
+};
+
 export const PRODUCTS = getProducts();
 
 export const GALLERY_DEFAULTS = [

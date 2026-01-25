@@ -32,3 +32,15 @@ export interface User {
   photoURL?: string;
   provider: 'google' | 'email';
 }
+
+export interface Order {
+  id: string;
+  customerName: string;
+  customerEmail: string;
+  date: string;
+  total: number;
+  status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
+  trackingNumber?: string;
+  carrier?: string;
+  items: CartItem[];
+}

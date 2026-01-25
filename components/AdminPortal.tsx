@@ -27,10 +27,11 @@ import {
   Sparkles,
   Tag,
   FileText,
-  DollarSign
+  DollarSign,
+  AlertCircle
 } from 'lucide-react';
-import { BRAND, GALLERY_DEFAULTS, getStoredImage, getProducts } from '../constants';
-import { Category, Product } from '../types';
+import { BRAND, GALLERY_DEFAULTS, getStoredImage, getProducts, getOrders } from '../constants';
+import { Category, Product, Order } from '../types';
 
 interface AdminPortalProps {
   isOpen: boolean;
@@ -47,6 +48,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ isOpen, onClose }) => {
   const [founderImg, setFounderImg] = useState<string>(BRAND.founderImage);
   const [galleryImgs, setGalleryImgs] = useState<string[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   
   // Product Form State
   const [isAddingProduct, setIsAddingProduct] = useState(false);
@@ -62,6 +64,8 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ isOpen, onClose }) => {
   });
   const [productImageBase64, setProductImageBase64] = useState<string | null>(null);
 
+  // Logistics Form State
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [targetGalleryIdx, setTargetGalleryIdx] = useState<number | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -70,11 +74,16 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ isOpen, onClose }) => {
 
   useEffect(() => {
     if (isUnlocked && isOpen) {
-      const imgs = GALLERY_DEFAULTS.map((def, i) => getStoredImage(`gallery_image_${i}`, def + "?auto=format&fit=crop&q=80&w=800"));
-      setGalleryImgs(imgs);
-      setProducts(getProducts());
+      loadAdminData();
     }
   }, [isOpen, isUnlocked]);
+
+  const loadAdminData = () => {
+    const imgs = GALLERY_DEFAULTS.map((def, i) => getStoredImage(`gallery_image_${i}`, def + "?auto=format&fit=crop&q=80&w=800"));
+    setGalleryImgs(imgs);
+    setProducts(getProducts());
+    setOrders(getOrders());
+  };
 
   const ADMIN_PASSCODE = '12345678';
 
@@ -170,7 +179,6 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ isOpen, onClose }) => {
       notes: []
     });
     setProductImageBase64(null);
-    alert("Product catalog updated successfully!");
   };
 
   const deleteProduct = (id: string) => {
@@ -182,9 +190,17 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ isOpen, onClose }) => {
     }
   };
 
+  const updateOrderLogistics = (orderId: string, status: Order['status'], tracking?: string, carrier?: string) => {
+    const updatedOrders = orders.map(o => o.id === orderId ? { ...o, status, trackingNumber: tracking, carrier } : o);
+    localStorage.setItem('lr_orders', JSON.stringify(updatedOrders));
+    setOrders(updatedOrders);
+    setEditingOrder(null);
+  };
+
   const sidebarItems = [
     { name: 'Overview', icon: BarChart3 },
     { name: 'Inventory Management', icon: Package },
+    { name: 'Order Logistics', icon: Truck },
     { name: 'Gallery Curation', icon: Layout },
     { name: 'Brand Settings', icon: ImageIcon },
   ];
@@ -195,35 +211,27 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ isOpen, onClose }) => {
         <div className="absolute inset-0 bg-[#1A1A1A]/95 backdrop-blur-xl" onClick={onClose} />
         <div className="relative bg-[#F9F7F2] w-full max-w-md rounded-[2.5rem] md:rounded-[3.5rem] p-8 md:p-12 shadow-2xl border border-[#D4AF37]/20 text-center space-y-6 md:space-y-10">
            <div className="w-16 h-16 md:w-20 md:h-20 bg-[#5C0A1B] rounded-2xl md:rounded-3xl flex items-center justify-center mx-auto shadow-2xl">
-              <Lock size={28} className="text-[#D4AF37] md:hidden" />
-              <Lock size={32} className="text-[#D4AF37] hidden md:block" />
+              <Lock size={32} className="text-[#D4AF37]" />
            </div>
-           <div className="space-y-2 md:space-y-3">
+           <div className="space-y-3">
               <h2 className="text-2xl md:text-3xl serif font-bold text-[#5C0A1B]">Restricted Area</h2>
-              <p className="text-[9px] md:text-[10px] uppercase font-black tracking-[0.2em] md:tracking-[0.3em] text-slate-400">Owner Authorization Required</p>
+              <p className="text-[10px] uppercase font-black tracking-[0.3em] text-slate-400">Owner Authorization Required</p>
            </div>
            
-           <form onSubmit={handlePasscodeSubmit} className="space-y-4 md:space-y-6">
-              <div className="space-y-2">
-                 <input 
-                   type="password"
-                   value={passcode}
-                   onChange={e => setPasscode(e.target.value)}
-                   placeholder="Enter Passcode"
-                   className={`w-full bg-white border ${passcodeError ? 'border-red-500 ring-2 ring-red-100' : 'border-[#5C0A1B]/10'} rounded-xl md:rounded-2xl py-4 md:py-6 px-6 md:px-8 text-center text-xl md:text-2xl serif outline-none transition-all`}
-                   autoFocus
-                 />
-              </div>
-              <button 
-                type="submit"
-                className="w-full bg-[#5C0A1B] text-white py-4 md:py-6 rounded-xl md:rounded-2xl text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] shadow-xl hover:bg-[#4A0815] transition-all"
-              >
-                Access Command Center
+           <form onSubmit={handlePasscodeSubmit} className="space-y-6">
+              <input 
+                type="password"
+                value={passcode}
+                onChange={e => setPasscode(e.target.value)}
+                placeholder="Enter Passcode"
+                className={`w-full bg-white border ${passcodeError ? 'border-red-500 ring-2 ring-red-100' : 'border-[#5C0A1B]/10'} rounded-2xl py-6 px-8 text-center text-2xl serif outline-none transition-all`}
+                autoFocus
+              />
+              <button type="submit" className="w-full bg-[#5C0A1B] text-white py-6 rounded-2xl text-[11px] font-black uppercase tracking-[0.3em] shadow-xl hover:bg-[#4A0815] transition-all">
+                Authenticate
               </button>
            </form>
-           <button onClick={onClose} className="text-[9px] uppercase font-black tracking-[0.3em] text-slate-400 hover:text-[#5C0A1B] transition-colors">
-              Back to Store
-           </button>
+           <button onClick={onClose} className="text-[9px] uppercase font-black tracking-[0.3em] text-slate-400">Back to Store</button>
         </div>
       </div>
     );
@@ -232,10 +240,9 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ isOpen, onClose }) => {
   return (
     <div className="fixed inset-0 z-[300] flex animate-fade-in overflow-hidden">
       <div className="absolute inset-0 bg-[#1A1A1A]/90 backdrop-blur-xl" onClick={onClose} />
-      
-      <div className="relative bg-[#F9F7F2] w-full max-w-[1500px] mx-auto sm:mt-6 sm:mb-6 sm:rounded-[3rem] overflow-hidden shadow-2xl flex flex-col md:flex-row border border-[#D4AF37]/20">
+      <div className="relative bg-[#F9F7F2] w-full max-w-[1600px] mx-auto sm:mt-6 sm:mb-6 sm:rounded-[3rem] overflow-hidden shadow-2xl flex flex-col md:flex-row border border-[#D4AF37]/20">
         
-        {/* Admin Sidebar - Desktop and Tablet */}
+        {/* Sidebar */}
         <div className="hidden md:flex w-80 bg-[#1A1A1A] text-white p-12 flex-col shrink-0">
           <div className="mb-16">
              <div className="w-16 h-16 rounded-2xl bg-[#5C0A1B] flex items-center justify-center mb-6 shadow-xl border border-[#D4AF37]/20">
@@ -244,12 +251,11 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ isOpen, onClose }) => {
              <h2 className="serif text-3xl font-bold">Rhoda's Desk</h2>
              <p className="text-[11px] uppercase tracking-[0.4em] text-[#D4AF37] mt-2 font-black opacity-60">Control Center</p>
           </div>
-          
           <nav className="flex-1 space-y-3">
              {sidebarItems.map((item) => (
                <button 
                  key={item.name}
-                 onClick={() => { setActiveTab(item.name); setIsAddingProduct(false); setEditingProduct(null); }}
+                 onClick={() => { setActiveTab(item.name); setIsAddingProduct(false); setEditingProduct(null); setEditingOrder(null); }}
                  className={`flex items-center space-x-5 w-full text-left font-black text-[11px] uppercase tracking-[0.25em] py-5 px-6 rounded-2xl transition-all duration-300 ${activeTab === item.name ? 'bg-[#5C0A1B] text-white shadow-2xl' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
                >
                  <item.icon size={18} />
@@ -257,43 +263,18 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ isOpen, onClose }) => {
                </button>
              ))}
           </nav>
-          
           <button onClick={onClose} className="mt-auto pt-6 flex items-center space-x-4 text-white/40 hover:text-red-400 font-black text-[11px] uppercase tracking-[0.25em] transition-colors">
              <X size={20} />
              <span>Exit Dashboard</span>
           </button>
         </div>
 
-        {/* Mobile Sidebar - Horizontal Bar */}
-        <div className="md:hidden bg-[#1A1A1A] text-white p-6 shrink-0 flex flex-col space-y-4">
-           <div className="flex justify-between items-center">
-              <div className="flex items-center space-x-3">
-                 <ShieldCheck size={20} className="text-[#D4AF37]" />
-                 <h2 className="serif text-xl font-bold">Admin Desk</h2>
-              </div>
-              <button onClick={onClose} className="text-white/40"><X size={24} /></button>
-           </div>
-           <div className="flex overflow-x-auto space-x-2 no-scrollbar pb-2">
-              {sidebarItems.map((item) => (
-                <button 
-                  key={item.name}
-                  onClick={() => { setActiveTab(item.name); setIsAddingProduct(false); setEditingProduct(null); }}
-                  className={`flex items-center space-x-2 shrink-0 py-3 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${activeTab === item.name ? 'bg-[#5C0A1B] text-white shadow-lg' : 'bg-white/5 text-white/40'}`}
-                >
-                   <item.icon size={14} />
-                   <span>{item.name.split(' ')[0]}</span>
-                </button>
-              ))}
-           </div>
-        </div>
-        
         {/* Content Area */}
         <div className="flex-1 p-6 md:p-14 overflow-y-auto custom-scrollbar bg-white/40 relative">
-           {/* Top Info Bar */}
-           <div className="hidden sm:flex justify-between items-center mb-16">
+           <div className="flex justify-between items-center mb-16">
               <h3 className="text-3xl serif font-bold text-slate-800">{activeTab}</h3>
               <div className="flex items-center space-x-8">
-                 <button onClick={() => { setIsRefreshing(true); setTimeout(() => setIsRefreshing(false), 800); }} className={`p-3 bg-white rounded-full shadow-md text-[#5C0A1B] ${isRefreshing ? 'animate-spin' : ''}`}>
+                 <button onClick={() => { setIsRefreshing(true); loadAdminData(); setTimeout(() => setIsRefreshing(false), 800); }} className={`p-3 bg-white rounded-full shadow-md text-[#5C0A1B] ${isRefreshing ? 'animate-spin' : ''}`}>
                     <RefreshCw size={24} />
                  </button>
                  <div className="flex items-center space-x-4 pl-8 border-l border-slate-200">
@@ -306,173 +287,204 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ isOpen, onClose }) => {
               </div>
            </div>
 
-           {(isAddingProduct || editingProduct) ? (
-              <div className="animate-fade-up max-w-4xl bg-white p-6 md:p-12 rounded-[2rem] md:rounded-[3.5rem] shadow-2xl border border-slate-100">
-                 <div className="flex justify-between items-center mb-8 md:mb-12">
-                    <h4 className="text-2xl md:text-3xl serif font-bold text-[#5C0A1B]">{editingProduct ? 'Edit Artisan Item' : 'Add New Botanical'}</h4>
-                    <button onClick={() => { setIsAddingProduct(false); setEditingProduct(null); }} className="p-2 md:p-3 hover:bg-slate-50 rounded-full transition-colors"><X size={24} /></button>
-                 </div>
+           {/* Inventory Tab */}
+           {(activeTab === 'Inventory Management' && !isAddingProduct && !editingProduct) && (
+             <div className="animate-fade-up space-y-12">
+                <div className="flex justify-between items-end">
+                   <p className="text-slate-400 text-sm serif italic">Total active formulations in catalog: {products.length}</p>
+                   <button 
+                     onClick={() => setIsAddingProduct(true)}
+                     className="bg-[#D4AF37] text-white px-10 py-4 rounded-full text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3 shadow-xl hover:-translate-y-1 transition-all"
+                   >
+                      <Plus size={16} /> New Formulation
+                   </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                   {products.map(p => (
+                      <div key={p.id} className="bg-white p-6 rounded-[2.5rem] shadow-sm border border-slate-100 group hover:shadow-xl transition-all flex flex-col">
+                         <div className="aspect-[3/4] rounded-2xl overflow-hidden mb-6 relative bg-slate-100">
+                            <img src={p.image} className="w-full h-full object-cover transition-transform group-hover:scale-110" alt={p.name} />
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-4">
+                               <button onClick={() => { setEditingProduct(p); setNewProduct({...p}); setProductImageBase64(null); }} className="bg-white text-[#5C0A1B] px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest shadow-xl">Edit</button>
+                               <button onClick={() => deleteProduct(p.id)} className="bg-red-500 text-white px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest shadow-xl">Delete</button>
+                            </div>
+                         </div>
+                         <h5 className="font-black text-slate-800 text-sm leading-tight line-clamp-1">{p.name}</h5>
+                         <p className="text-[10px] uppercase tracking-widest text-[#D4AF37] font-black mb-2">{p.category}</p>
+                         <p className="text-lg font-black text-[#5C0A1B]">{p.price}</p>
+                      </div>
+                   ))}
+                </div>
+             </div>
+           )}
 
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10">
-                    <div className="space-y-6 md:space-y-8">
-                       <div className="space-y-2">
-                          <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-400">Product Image</label>
-                          <div 
-                            onClick={() => productFormImageRef.current?.click()}
-                            className="aspect-[3/4] bg-slate-50 rounded-[1.5rem] md:rounded-[2.5rem] border-2 border-dashed border-slate-200 flex flex-col items-center justify-center cursor-pointer group hover:bg-slate-100 transition-all overflow-hidden"
-                          >
-                             {(productImageBase64 || editingProduct?.image) ? (
-                                <img src={productImageBase64 || editingProduct?.image} className="w-full h-full object-cover" />
-                             ) : (
-                                <>
-                                  <Upload size={32} className="text-slate-300 group-hover:text-[#5C0A1B] transition-colors mb-4" />
-                                  <span className="text-[9px] md:text-[10px] font-black uppercase text-slate-400">Upload Visual</span>
-                                </>
-                             )}
-                             <input type="file" ref={productFormImageRef} className="hidden" onChange={handleProductFormImage} />
-                          </div>
+           {/* Product Edit/Add Form */}
+           {(isAddingProduct || editingProduct) && (
+              <div className="animate-fade-up max-w-4xl bg-white p-12 rounded-[3.5rem] shadow-2xl border border-slate-100">
+                 <div className="flex justify-between items-center mb-12">
+                    <h4 className="text-3xl serif font-bold text-[#5C0A1B]">{editingProduct ? 'Edit Artisan Item' : 'New Formulation'}</h4>
+                    <button onClick={() => { setIsAddingProduct(false); setEditingProduct(null); }} className="p-3 hover:bg-slate-50 rounded-full transition-colors"><X size={24} /></button>
+                 </div>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                    <div className="space-y-8">
+                       <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Product Image</label>
+                       <div onClick={() => productFormImageRef.current?.click()} className="aspect-[3/4] bg-slate-50 rounded-[2.5rem] border-2 border-dashed border-slate-200 flex flex-col items-center justify-center cursor-pointer group hover:bg-slate-100 transition-all overflow-hidden">
+                          {(productImageBase64 || editingProduct?.image) ? <img src={productImageBase64 || editingProduct?.image} className="w-full h-full object-cover" /> : <Upload size={32} className="text-slate-300" />}
+                          <input type="file" ref={productFormImageRef} className="hidden" onChange={handleProductFormImage} />
                        </div>
                     </div>
-
-                    <div className="space-y-6 md:space-y-8">
+                    <div className="space-y-6">
                        <div className="space-y-2">
-                          <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-400">Botanical Name</label>
-                          <input 
-                            value={newProduct.name}
-                            onChange={e => setNewProduct({...newProduct, name: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-100 py-4 md:py-5 px-6 md:px-8 rounded-xl md:rounded-2xl serif italic text-base md:text-lg outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
-                            placeholder="E.g. Jasmine Bloom Serum"
-                          />
+                          <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Name</label>
+                          <input value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} className="w-full bg-slate-50 border border-slate-100 py-5 px-8 rounded-2xl font-bold outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all" />
                        </div>
-
-                       <div className="grid grid-cols-2 gap-4 md:gap-6">
+                       <div className="grid grid-cols-2 gap-6">
                           <div className="space-y-2">
-                             <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-400">Category</label>
-                             <select 
-                               value={newProduct.category}
-                               onChange={e => setNewProduct({...newProduct, category: e.target.value as Category})}
-                               className="w-full bg-slate-50 border border-slate-100 py-4 md:py-5 px-4 md:px-8 rounded-xl md:rounded-2xl text-[10px] font-black uppercase tracking-widest outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
-                             >
+                             <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Category</label>
+                             <select value={newProduct.category} onChange={e => setNewProduct({...newProduct, category: e.target.value as Category})} className="w-full bg-slate-50 border border-slate-100 py-5 px-8 rounded-2xl font-bold">
                                 <option value={Category.SKINCARE}>Skincare</option>
                                 <option value={Category.PERFUME}>Perfume</option>
                              </select>
                           </div>
                           <div className="space-y-2">
-                             <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-400">Price (₦)</label>
-                             <input 
-                               type="number"
-                               value={newProduct.priceValue}
-                               onChange={e => setNewProduct({...newProduct, priceValue: Number(e.target.value)})}
-                               className="w-full bg-slate-50 border border-slate-100 py-4 md:py-5 px-4 md:px-8 rounded-xl md:rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
-                               placeholder="15000"
-                             />
+                             <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Price (₦)</label>
+                             <input type="number" value={newProduct.priceValue} onChange={e => setNewProduct({...newProduct, priceValue: Number(e.target.value)})} className="w-full bg-slate-50 border border-slate-100 py-5 px-8 rounded-2xl font-bold" />
                           </div>
                        </div>
-
                        <div className="space-y-2">
-                          <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-400">Full Description</label>
-                          <textarea 
-                            rows={3}
-                            value={newProduct.description}
-                            onChange={e => setNewProduct({...newProduct, description: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-100 py-4 md:py-5 px-6 md:px-8 rounded-xl md:rounded-2xl serif italic text-base md:text-lg outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all resize-none"
-                            placeholder="Describe properties..."
-                          />
+                          <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Description</label>
+                          <textarea rows={4} value={newProduct.description} onChange={e => setNewProduct({...newProduct, description: e.target.value})} className="w-full bg-slate-50 border border-slate-100 py-5 px-8 rounded-2xl font-bold resize-none" />
                        </div>
-
-                       <div className="space-y-2">
-                          <label className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-400">Key Tags</label>
-                          <input 
-                            value={(newProduct.benefits || []).join(', ')}
-                            onChange={e => setNewProduct({...newProduct, benefits: e.target.value.split(',').map(s => s.trim())})}
-                            className="w-full bg-slate-50 border border-slate-100 py-4 md:py-5 px-6 md:px-8 rounded-xl md:rounded-2xl text-[10px] font-black tracking-widest outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
-                            placeholder="Comma separated"
-                          />
-                       </div>
-                       
-                       <button 
-                         onClick={saveProduct}
-                         className="w-full bg-[#5C0A1B] text-white py-5 md:py-6 rounded-xl md:rounded-2xl text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] shadow-xl hover:-translate-y-1 transition-all active:scale-95"
-                       >
-                          {editingProduct ? 'Commit Changes' : 'Add to Collection'}
-                       </button>
+                       <button onClick={saveProduct} className="w-full bg-[#5C0A1B] text-white py-6 rounded-2xl text-[11px] font-black uppercase tracking-[0.3em] shadow-xl">Save Changes</button>
                     </div>
                  </div>
               </div>
-           ) : activeTab === 'Inventory Management' ? (
-              <div className="animate-fade-up space-y-8 md:space-y-12">
-                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-                    <p className="text-slate-400 text-[10px] md:text-sm serif italic">Active items in catalog: {products.length}</p>
-                    <button 
-                      onClick={() => {
-                        setEditingProduct(null);
-                        setNewProduct({
-                          name: '',
-                          description: '',
-                          price: '₦0',
-                          priceValue: 0,
-                          category: Category.SKINCARE,
-                          benefits: [],
-                          notes: []
-                        });
-                        setProductImageBase64(null);
-                        setIsAddingProduct(true);
-                      }}
-                      className="w-full sm:w-auto bg-[#D4AF37] text-white px-8 md:px-10 py-3 md:py-4 rounded-full text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] flex items-center justify-center gap-3 shadow-xl hover:-translate-y-1 transition-all"
-                    >
-                       <Plus size={16} /> New Formulation
-                    </button>
-                 </div>
+           )}
 
-                 <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-8">
-                    {products.map(p => (
-                       <div key={p.id} className="bg-white p-4 md:p-6 rounded-[1.5rem] md:rounded-[2.5rem] shadow-sm border border-slate-100 group hover:shadow-xl transition-all flex flex-col">
-                          <div className="aspect-[3/4] rounded-xl md:rounded-2xl overflow-hidden mb-4 md:mb-6 relative">
-                             <img src={p.image} className="w-full h-full object-cover transition-transform group-hover:scale-110" alt={p.name} />
-                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 md:gap-4">
-                                <button 
-                                  onClick={() => {
-                                    setEditingProduct(p);
-                                    setNewProduct({...p});
-                                    setProductImageBase64(null);
-                                  }}
-                                  className="bg-white text-[#5C0A1B] px-4 md:px-6 py-1.5 md:py-2 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all shadow-xl"
-                                >
-                                   Modify
-                                </button>
-                                <button 
-                                  onClick={() => deleteProduct(p.id)}
-                                  className="bg-red-500 text-white px-4 md:px-6 py-1.5 md:py-2 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all shadow-xl"
-                                >
-                                   Archive
-                                </button>
-                             </div>
-                          </div>
-                          <div className="space-y-1 md:space-y-2 flex-grow">
-                             <div className="flex flex-col md:flex-row justify-between items-start">
-                                <h5 className="font-black text-slate-800 text-[10px] md:text-sm leading-tight group-hover:text-[#5C0A1B] transition-colors line-clamp-1">{p.name}</h5>
-                                <span className="text-[9px] md:text-[10px] font-black text-[#5C0A1B] md:text-slate-400">{p.price}</span>
-                             </div>
-                             <p className="text-[8px] md:text-[10px] uppercase tracking-widest text-[#D4AF37] font-black">{p.category}</p>
-                          </div>
+           {/* Logistics Tab */}
+           {activeTab === 'Order Logistics' && !editingOrder && (
+             <div className="animate-fade-up space-y-8">
+                <div className="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
+                   <table className="w-full text-left">
+                      <thead className="bg-slate-50 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                         <tr>
+                            <th className="px-10 py-6">Order ID</th>
+                            <th className="px-10 py-6">Customer</th>
+                            <th className="px-10 py-6">Date</th>
+                            <th className="px-10 py-6">Total</th>
+                            <th className="px-10 py-6">Status</th>
+                            <th className="px-10 py-6">Actions</th>
+                         </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                         {orders.length === 0 ? (
+                            <tr><td colSpan={6} className="px-10 py-20 text-center text-slate-400 italic">No orders received yet.</td></tr>
+                         ) : orders.map(o => (
+                            <tr key={o.id} className="hover:bg-slate-50/50 transition-colors">
+                               <td className="px-10 py-6 font-bold text-slate-900">{o.id}</td>
+                               <td className="px-10 py-6">
+                                  <div className="flex flex-col">
+                                     <span className="font-bold text-slate-800">{o.customerName}</span>
+                                     <span className="text-[10px] text-slate-400">{o.customerEmail}</span>
+                                  </div>
+                               </td>
+                               <td className="px-10 py-6 text-slate-500">{o.date}</td>
+                               <td className="px-10 py-6 font-bold text-[#5C0A1B]">₦{o.total.toLocaleString()}</td>
+                               <td className="px-10 py-6">
+                                  <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${o.status === 'Processing' ? 'bg-amber-50 text-amber-600' : o.status === 'Shipped' ? 'bg-blue-50 text-blue-600' : 'bg-green-50 text-green-600'}`}>
+                                     {o.status}
+                                  </span>
+                               </td>
+                               <td className="px-10 py-6">
+                                  <button onClick={() => setEditingOrder(o)} className="text-[#5C0A1B] hover:underline text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                                     <Truck size={14} /> Update Shipping
+                                  </button>
+                               </td>
+                            </tr>
+                         ))}
+                      </tbody>
+                   </table>
+                </div>
+             </div>
+           )}
+
+           {/* Logistics Edit Modal */}
+           {editingOrder && (
+             <div className="animate-fade-up max-w-2xl bg-white p-12 rounded-[3.5rem] shadow-2xl border border-slate-100">
+                <div className="flex justify-between items-center mb-10">
+                   <h4 className="text-2xl serif font-bold text-[#5C0A1B]">Logistics: {editingOrder.id}</h4>
+                   <button onClick={() => setEditingOrder(null)} className="p-2"><X size={24} /></button>
+                </div>
+                <div className="space-y-8">
+                   <div className="space-y-2">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Order Status</label>
+                      <select id="os" defaultValue={editingOrder.status} className="w-full bg-slate-50 border border-slate-100 py-5 px-8 rounded-2xl font-bold">
+                         <option value="Processing">Processing</option>
+                         <option value="Shipped">Shipped</option>
+                         <option value="Delivered">Delivered</option>
+                         <option value="Cancelled">Cancelled</option>
+                      </select>
+                   </div>
+                   <div className="grid grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                         <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Carrier</label>
+                         <input id="car" defaultValue={editingOrder.carrier || ''} placeholder="e.g. DHL, GIGM" className="w-full bg-slate-50 border border-slate-100 py-5 px-8 rounded-2xl font-bold" />
+                      </div>
+                      <div className="space-y-2">
+                         <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Tracking Number</label>
+                         <input id="tn" defaultValue={editingOrder.trackingNumber || ''} placeholder="ID#12345" className="w-full bg-slate-50 border border-slate-100 py-5 px-8 rounded-2xl font-bold" />
+                      </div>
+                   </div>
+                   <button 
+                     onClick={() => {
+                       const s = (document.getElementById('os') as HTMLSelectElement).value as Order['status'];
+                       const c = (document.getElementById('car') as HTMLInputElement).value;
+                       const t = (document.getElementById('tn') as HTMLInputElement).value;
+                       updateOrderLogistics(editingOrder.id, s, t, c);
+                     }}
+                     className="w-full bg-[#5C0A1B] text-white py-6 rounded-2xl text-[11px] font-black uppercase tracking-[0.3em] shadow-xl"
+                   >
+                      Update Logistics
+                   </button>
+                </div>
+             </div>
+           )}
+
+           {/* Brand Settings Tab */}
+           {activeTab === 'Brand Settings' && (
+              <div className="animate-fade-up space-y-12">
+                 <div className="bg-white p-12 rounded-[3.5rem] shadow-sm border border-slate-100">
+                    <h4 className="text-xl serif font-bold mb-8 text-[#5C0A1B]">Identity Visuals</h4>
+                    <div className="flex flex-col lg:flex-row items-center gap-12 text-center lg:text-left">
+                       <div className="relative group shrink-0">
+                          <img src={founderImg} className="w-48 h-60 md:w-56 md:h-72 rounded-2xl md:rounded-3xl object-cover border-4 md:border-8 border-slate-50 shadow-2xl" alt="Founder" />
+                          <button onClick={() => fileInputRef.current?.click()} className="absolute -bottom-4 -right-4 bg-[#5C0A1B] text-white p-4 rounded-2xl shadow-2xl hover:scale-110 transition-transform">
+                             <Upload size={20} />
+                          </button>
                        </div>
-                    ))}
+                       <div className="space-y-6">
+                          <p className="text-slate-500 italic text-lg md:text-xl serif max-w-lg leading-relaxed">"Face of La Rose Store. Updates appear in the legacy section."</p>
+                          <input type="file" ref={fileInputRef} onChange={handleFounderUpload} className="hidden" accept="image/*" />
+                          <button onClick={() => { localStorage.removeItem('brand_founder_image'); setFounderImg(BRAND.founderImage); alert("Reset to default."); }} className="text-red-500 text-[10px] font-black uppercase tracking-widest flex items-center justify-center lg:justify-start gap-3 underline underline-offset-4">
+                             <Trash2 size={16} /> Reset
+                          </button>
+                       </div>
+                    </div>
                  </div>
               </div>
-           ) : activeTab === 'Gallery Curation' ? (
-              <div className="animate-fade-up bg-white p-6 md:p-12 rounded-[2rem] md:rounded-[2.5rem] shadow-sm border border-slate-100">
-                <h4 className="text-lg md:text-xl serif font-bold mb-6 md:mb-10 text-[#5C0A1B]">The Glow Gallery - Visual Curation</h4>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
+           )}
+
+           {/* Gallery Tab */}
+           {activeTab === 'Gallery Curation' && (
+              <div className="animate-fade-up bg-white p-12 rounded-[2.5rem] shadow-sm border border-slate-100">
+                <h4 className="text-lg md:text-xl serif font-bold mb-10 text-[#5C0A1B]">The Glow Gallery</h4>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
                    {galleryImgs.map((img, i) => (
-                     <div key={i} className="relative group aspect-square rounded-xl md:rounded-[2rem] overflow-hidden border border-slate-100 bg-slate-50 shadow-sm">
+                     <div key={i} className="relative group aspect-square rounded-[2rem] overflow-hidden border border-slate-100 bg-slate-50 shadow-sm">
                         <img src={img} className="w-full h-full object-cover transition-transform group-hover:scale-105" alt={`Gallery ${i}`} />
                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center">
-                           <p className="text-white text-[9px] md:text-[10px] font-black uppercase tracking-widest mb-2 md:mb-4">Slot {i + 1}</p>
-                           <button 
-                             onClick={() => { setTargetGalleryIdx(i); galleryFileRef.current?.click(); }}
-                             className="bg-[#D4AF37] text-white p-3 md:p-4 rounded-full shadow-2xl hover:scale-110 transition-transform"
-                           >
-                              <Upload size={18} />
+                           <button onClick={() => { setTargetGalleryIdx(i); galleryFileRef.current?.click(); }} className="bg-[#D4AF37] text-white p-4 rounded-full shadow-2xl hover:scale-110 transition-transform">
+                              <Upload size={20} />
                            </button>
                         </div>
                      </div>
@@ -480,63 +492,38 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ isOpen, onClose }) => {
                 </div>
                 <input type="file" ref={galleryFileRef} onChange={handleGalleryUpload} className="hidden" accept="image/*" />
              </div>
-           ) : activeTab === 'Brand Settings' ? (
-              <div className="animate-fade-up space-y-8 md:space-y-12">
-                 <div className="bg-white p-8 md:p-12 rounded-[2rem] md:rounded-[3.5rem] shadow-sm border border-slate-100">
-                    <h4 className="text-lg md:text-xl serif font-bold mb-6 md:mb-8 text-[#5C0A1B]">Identity Visuals</h4>
-                    <div className="flex flex-col lg:flex-row items-center gap-8 md:gap-12 text-center lg:text-left">
-                       <div className="relative group shrink-0">
-                          <img src={founderImg} className="w-48 h-60 md:w-56 md:h-72 rounded-2xl md:rounded-3xl object-cover border-4 md:border-8 border-slate-50 shadow-2xl" alt="Founder" />
-                          <button 
-                            onClick={() => fileInputRef.current?.click()}
-                            className="absolute -bottom-2 -right-2 md:-bottom-4 md:-right-4 bg-[#5C0A1B] text-white p-3 md:p-4 rounded-xl md:rounded-2xl shadow-2xl hover:scale-110 transition-transform"
-                          >
-                             <Upload size={18} />
-                          </button>
-                       </div>
-                       <div className="space-y-4 md:space-y-6">
-                          <p className="text-slate-500 italic text-lg md:text-xl serif max-w-lg leading-relaxed">
-                            "This visual represents the face of La Rose Store. Maintain high quality to preserve luxury appeal."
-                          </p>
-                          <input type="file" ref={fileInputRef} onChange={handleFounderUpload} className="hidden" accept="image/*" />
-                          <button onClick={() => { localStorage.removeItem('brand_founder_image'); setFounderImg(BRAND.founderImage); alert("Reset to legacy portrait."); }} className="text-red-500 text-[9px] md:text-[10px] font-black uppercase tracking-widest flex items-center justify-center lg:justify-start gap-3 underline underline-offset-4">
-                             <Trash2 size={16} /> Reset to Original
-                          </button>
-                       </div>
-                    </div>
-                 </div>
-              </div>
-           ) : (
-              <div className="animate-fade-up space-y-6 md:space-y-12">
-                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-10">
+           )}
+
+           {/* Overview Tab */}
+           {activeTab === 'Overview' && (
+              <div className="animate-fade-up space-y-12">
+                 <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
                     {[
-                      { label: 'Revenue', val: '₦0', icon: TrendingUp, color: 'text-emerald-500', bg: 'bg-emerald-50' },
+                      { label: 'Revenue', val: `₦${orders.reduce((s,o)=>s+o.total, 0).toLocaleString()}`, icon: TrendingUp, color: 'text-emerald-500', bg: 'bg-emerald-50' },
                       { label: 'Active Items', val: products.length, icon: Package, color: 'text-[#5C0A1B]', bg: 'bg-[#5C0A1B]/5' },
-                      { label: 'Status', val: 'Optimal', icon: ShieldCheck, color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/5' },
-                      { label: 'Waitlist', val: '0', icon: Users, color: 'text-blue-500', bg: 'bg-blue-50' },
+                      { label: 'Orders', val: orders.length, icon: Clock, color: 'text-[#D4AF37]', bg: 'bg-[#D4AF37]/5' },
+                      { label: 'Tracking', val: orders.filter(o=>o.status==='Shipped').length, icon: Truck, color: 'text-blue-500', bg: 'bg-blue-50' },
                     ].map((stat, i) => (
-                      <div key={i} className="bg-white p-6 md:p-10 rounded-2xl md:rounded-[2.5rem] shadow-sm border border-slate-100 group hover:shadow-xl transition-all">
-                         <div className={`p-2.5 md:p-4 rounded-xl ${stat.bg} ${stat.color} w-fit mb-4 md:mb-8 group-hover:scale-110 transition-transform`}>
-                            <stat.icon size={20} className="md:hidden" />
-                            <stat.icon size={28} className="hidden md:block" />
+                      <div key={i} className="bg-white p-10 rounded-[2.5rem] shadow-sm border border-slate-100 group hover:shadow-xl transition-all">
+                         <div className={`p-4 rounded-2xl ${stat.bg} ${stat.color} w-fit mb-8 group-hover:scale-110 transition-transform`}>
+                            <stat.icon size={28} />
                          </div>
-                         <p className="text-[8px] md:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 md:mb-2">{stat.label}</p>
-                         <p className="text-xl md:text-4xl serif font-bold text-slate-900">{stat.val}</p>
+                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{stat.label}</p>
+                         <p className="text-4xl serif font-bold text-slate-900">{stat.val}</p>
                       </div>
                     ))}
                  </div>
-                 
-                 <div className="bg-white p-8 md:p-20 rounded-[2rem] md:rounded-[3.5rem] border border-slate-100 text-center space-y-6 md:space-y-8">
-                    <div className="w-16 h-16 md:w-20 md:h-20 bg-[#5C0A1B]/5 rounded-full flex items-center justify-center mx-auto">
-                       <Sparkles size={32} className="text-[#5C0A1B] md:hidden" />
-                       <Sparkles size={40} className="text-[#5C0A1B] hidden md:block" />
+                 <div className="bg-white p-12 rounded-[3.5rem] border border-slate-100 flex flex-col md:flex-row items-center gap-12">
+                    <div className="flex-1 space-y-6">
+                       <h4 className="text-3xl serif font-bold text-slate-800">Boutique Management Active</h4>
+                       <p className="text-slate-500 serif italic text-xl leading-relaxed">"Manage every botanical and scent in the La Rose Store. All modifications are permanent and update the digital storefront immediately."</p>
+                       <div className="flex flex-wrap gap-4">
+                          <button onClick={() => setActiveTab('Inventory Management')} className="px-10 py-4 bg-[#5C0A1B] text-white rounded-full text-[10px] font-black uppercase tracking-[0.3em]">Products</button>
+                          <button onClick={() => setActiveTab('Order Logistics')} className="px-10 py-4 border-2 border-[#5C0A1B] text-[#5C0A1B] rounded-full text-[10px] font-black uppercase tracking-[0.3em]">Logistics</button>
+                       </div>
                     </div>
-                    <h4 className="text-2xl md:text-4xl serif font-bold text-slate-800">Operational Integrity</h4>
-                    <p className="text-slate-500 max-w-2xl mx-auto serif italic text-lg md:text-xl leading-relaxed">
-                       "Welcome to your Artisan Command Center. All additions and updates are instantly pushed to your storefront."
-                    </p>
-                    <div className="flex justify-center gap-4 md:gap-8 pt-4">
-                       <button onClick={() => setActiveTab('Inventory Management')} className="px-8 md:px-12 py-3 md:py-5 bg-[#5C0A1B] text-white rounded-full text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] shadow-xl">Manage Collections</button>
+                    <div className="w-full md:w-1/3 aspect-square bg-[#5C0A1B]/5 rounded-[3rem] flex items-center justify-center">
+                       <ShieldCheck size={100} className="text-[#5C0A1B] opacity-10" />
                     </div>
                  </div>
               </div>

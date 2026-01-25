@@ -1,8 +1,8 @@
 
 import React from 'react';
 import { X, Trash2, Plus, Minus, MessageCircle, CreditCard, ShieldCheck } from 'lucide-react';
-import { CartItem } from '../types';
-import { BRAND } from '../constants';
+import { CartItem, Order } from '../types';
+import { BRAND, getOrders } from '../constants';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -17,9 +17,27 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, items, onUpdat
 
   const formatPrice = (val: number) => `₦${val.toLocaleString()}`;
 
+  const createOrder = () => {
+    const orders = getOrders();
+    const user = JSON.parse(localStorage.getItem('lr_user') || '{}');
+    const newOrder: Order = {
+      id: "LR-" + Math.random().toString(36).substr(2, 9).toUpperCase(),
+      customerName: user.name || "Guest Patron",
+      customerEmail: user.email || "guest@example.com",
+      date: new Date().toLocaleDateString(),
+      total: total,
+      status: 'Processing',
+      items: [...items]
+    };
+    const updatedOrders = [newOrder, ...orders];
+    localStorage.setItem('lr_orders', JSON.stringify(updatedOrders));
+    return newOrder;
+  };
+
   const handleWhatsAppCheckout = () => {
+    const order = createOrder();
     const itemSummary = items.map(i => `- ${i.name} (x${i.quantity}): ${formatPrice(i.priceValue * i.quantity)}`).join('\n');
-    const message = `Hello Rhoda! I would like to place an order at La Rose Store:\n\n${itemSummary}\n\nTotal: ${formatPrice(total)}\n\nPlease confirm my order.`;
+    const message = `Hello Rhoda! I would like to place an order at La Rose Store (Order ID: ${order.id}):\n\n${itemSummary}\n\nTotal: ${formatPrice(total)}\n\nPlease confirm my order.`;
     const encoded = encodeURIComponent(message);
     window.open(`https://wa.me/${BRAND.phone}?text=${encoded}`, '_blank');
   };
@@ -45,6 +63,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, items, onUpdat
           logo: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=100",
         },
         callback: function(data: any) {
+           createOrder();
            console.log("Payment successful", data);
            alert("Thank you! Rhoda will be notified of your payment.");
            onClose();
