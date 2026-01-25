@@ -4,6 +4,14 @@ export enum Category {
   SKINCARE = 'Skincare'
 }
 
+export interface Review {
+  id: string;
+  userName: string;
+  rating: number;
+  comment: string;
+  date: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -14,6 +22,8 @@ export interface Product {
   image: string;
   notes?: string[];
   benefits?: string[];
+  reviews?: Review[];
+  stock?: number;
 }
 
 export interface CartItem extends Product {
@@ -33,6 +43,8 @@ export interface User {
   provider: 'google' | 'email';
 }
 
+export type PaymentStatus = 'Unpaid' | 'Pending Verification' | 'Paid' | 'Refunded';
+
 export interface Order {
   id: string;
   customerName: string;
@@ -40,6 +52,7 @@ export interface Order {
   date: string;
   total: number;
   status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
+  paymentStatus: PaymentStatus;
   trackingNumber?: string;
   carrier?: string;
   items: CartItem[];

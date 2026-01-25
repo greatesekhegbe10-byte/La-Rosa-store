@@ -1,7 +1,6 @@
 
-import { Category, Product, Order } from './types';
+import { Category, Product, Order, Review } from './types';
 
-// Helper to get items from localStorage or fallback
 export const getStoredData = (key: string, fallback: any) => {
   if (typeof window !== 'undefined') {
     try {
@@ -46,6 +45,11 @@ export const BRAND = {
   }
 };
 
+const MOCK_REVIEWS: Review[] = [
+  { id: 'r1', userName: 'Amaka O.', rating: 5, comment: 'The Oud is hypnotic. I get compliments everywhere!', date: '2024-02-10' },
+  { id: 'r2', userName: 'Bisi A.', rating: 4, comment: 'Black soap wash cleared my acne in a week. Highly recommend.', date: '2024-01-15' }
+];
+
 const DEFAULT_PRODUCTS: Product[] = [
   {
     id: 'c1',
@@ -55,7 +59,9 @@ const DEFAULT_PRODUCTS: Product[] = [
     priceValue: 8500,
     category: Category.SKINCARE,
     image: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&q=80&w=800',
-    benefits: ['Deep Cleanse', 'Exfoliating', 'Healthy Glow']
+    benefits: ['Deep Cleanse', 'Exfoliating', 'Healthy Glow'],
+    reviews: MOCK_REVIEWS,
+    stock: 45
   },
   {
     id: 'c2',
@@ -65,7 +71,9 @@ const DEFAULT_PRODUCTS: Product[] = [
     priceValue: 7500,
     category: Category.SKINCARE,
     image: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&q=80&w=800',
-    benefits: ['Brightening', 'Texture Repair']
+    benefits: ['Brightening', 'Texture Repair'],
+    reviews: [],
+    stock: 30
   },
   {
     id: 'c3',
@@ -75,7 +83,9 @@ const DEFAULT_PRODUCTS: Product[] = [
     priceValue: 6000,
     category: Category.SKINCARE,
     image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=800',
-    benefits: ['Blemish-Free', 'Antiseptic']
+    benefits: ['Blemish-Free', 'Antiseptic'],
+    reviews: [{ id: 'r3', userName: 'Daniel E.', rating: 5, comment: 'Best face wash for oily skin!', date: '2024-03-01' }],
+    stock: 12
   },
   {
     id: 't1',
@@ -85,17 +95,9 @@ const DEFAULT_PRODUCTS: Product[] = [
     priceValue: 5500,
     category: Category.SKINCARE,
     image: 'https://images.unsplash.com/photo-1616683693504-3ee7e1da86c6?auto=format&fit=crop&q=80&w=800',
-    benefits: ['Hydrating', 'Balancing']
-  },
-  {
-    id: 't2',
-    name: 'Neem Fusion Clarifying Face Toner',
-    description: 'Astringent and antioxidant rich. pH-balancing, soothes redness, minimizes pores. For oily/blemish prone skin.',
-    price: '₦5,500',
-    priceValue: 5500,
-    category: Category.SKINCARE,
-    image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&q=80&w=800',
-    benefits: ['Oil Control', 'Pore Refining']
+    benefits: ['Hydrating', 'Balancing'],
+    reviews: [],
+    stock: 50
   },
   {
     id: 'f1',
@@ -105,7 +107,21 @@ const DEFAULT_PRODUCTS: Product[] = [
     priceValue: 58500,
     category: Category.PERFUME,
     image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&q=80&w=800',
-    notes: ['Black Oud', 'Saffron', 'Leather']
+    notes: ['Black Oud', 'Saffron', 'Leather'],
+    reviews: MOCK_REVIEWS,
+    stock: 5
+  },
+  {
+    id: 'f2',
+    name: 'Savannah Rose EDP',
+    description: 'A delicate yet powerful floral scent inspired by the northern Nigerian plains at dawn.',
+    price: '₦45,000',
+    priceValue: 45000,
+    category: Category.PERFUME,
+    image: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&q=80&w=800',
+    notes: ['Wild Rose', 'White Musk', 'Citrus'],
+    reviews: [],
+    stock: 8
   }
 ];
 
