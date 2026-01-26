@@ -31,7 +31,8 @@ import {
   LogOut,
   Warehouse,
   History,
-  Info
+  Info,
+  MessageCircle
 } from 'lucide-react';
 
 const App: React.FC = () => {
@@ -112,6 +113,11 @@ const App: React.FC = () => {
   const handleLogout = () => {
     setUser(null);
     localStorage.removeItem('lr_user');
+  };
+
+  const openWhatsApp = () => {
+    const message = encodeURIComponent("Hello La Rose Store, I'm interested in your luxury botanicals and scents. Can you assist me?");
+    window.open(`https://wa.me/${BRAND.phone}?text=${message}`, '_blank');
   };
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -440,6 +446,15 @@ const App: React.FC = () => {
           <span className="italic Cormorant Garamond text-xl md:text-2xl lowercase tracking-normal font-bold">handcrafted by rhoda isimakhomen</span>
         </div>
       </footer>
+
+      {/* WhatsApp Button */}
+      <button 
+        onClick={openWhatsApp}
+        className="fixed bottom-24 right-6 md:bottom-28 md:right-10 bg-[#25D366] text-white p-5 rounded-full shadow-2xl z-[100] hover:scale-110 active:scale-90 transition-all group overflow-hidden"
+      >
+        <MessageCircle size={28} className="relative z-10" />
+        <div className="absolute inset-0 bg-white/20 scale-0 group-hover:scale-150 transition-transform duration-700 rounded-full" />
+      </button>
 
       {/* Global Scroll Top */}
       {showScrollTop && (

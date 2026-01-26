@@ -70,7 +70,11 @@ const ProductModal: React.FC<ProductModalProps> = ({ product, isOpen, onClose, o
 
               <div className="space-y-4">
                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#D4AF37]">Philosophie du Produit</h4>
-                 <p className="text-xl serif italic text-[#5C0A1B]/80 leading-relaxed">{product.description}</p>
+                 {/* Updated to dangerouslySetInnerHTML to support rich text from Admin Portal */}
+                 <div 
+                   className="text-xl serif italic text-[#5C0A1B]/80 leading-relaxed rich-text-content" 
+                   dangerouslySetInnerHTML={{ __html: product.description }}
+                 />
               </div>
            </div>
 
